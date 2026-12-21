@@ -2,8 +2,9 @@
 
 Base inicial de Naac Downloader para Android, Kotlin y Jetpack Compose.
 
-Esta versión solo presenta la identidad de la aplicación. La recepción y gestión
-de archivos, las descargas, el navegador y la persistencia todavía no están
+La interfaz principal permite alternar entre las secciones **Descargas** y
+**Archivos**. Ambas muestran estados vacíos; la recepción y administración de
+archivos, las descargas, el navegador y la persistencia todavía no están
 implementados.
 
 ## Requisitos
@@ -38,7 +39,7 @@ Conecta un dispositivo Android 8.0 o posterior, o inicia un emulador, y ejecuta:
 adb shell am start -n com.naac.downloader/.MainActivity
 ```
 
-La prueba Compose de humo se ejecuta en un emulador conectado:
+Las pruebas instrumentadas de interfaz Compose se ejecutan en un emulador conectado:
 
 ```powershell
 .\gradlew.bat :app:connectedDebugAndroidTest

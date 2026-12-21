@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Naac Downloader</string>
-    <string name="home_status">La recepción y gestión de archivos estarán disponibles en una próxima etapa.</string>
+    <string name="section_downloads">Descargas</string>
+    <string name="section_files">Archivos</string>
+    <string name="downloads_empty_title">Sin descargas todavía</string>
+    <string name="downloads_empty_description">La función de descargas aún no está disponible en esta versión.</string>
+    <string name="files_empty_title">Sin archivos</string>
+    <string name="files_empty_description">La recepción y administración de archivos aún no está disponible; se implementará en una etapa posterior.</string>
 </resources>
