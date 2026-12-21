@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Naac Downloader</string>
+    <string name="home_status">La recepción y gestión de archivos estarán disponibles en una próxima etapa.</string>
+</resources>
