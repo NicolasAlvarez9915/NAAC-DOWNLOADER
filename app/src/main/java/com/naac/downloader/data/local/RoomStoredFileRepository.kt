@@ -15,6 +15,10 @@ class RoomStoredFileRepository(
     override suspend fun getById(id: String): StoredFileRecord? =
         dao.getById(id)?.toDomain()
 
+    override suspend fun deleteById(id: String) {
+        dao.deleteById(id)
+    }
+
     override fun observeAll(): Flow<List<StoredFileRecord>> =
         dao.observeAll().map { records -> records.map(StoredFileRecordEntity::toDomain) }
 }

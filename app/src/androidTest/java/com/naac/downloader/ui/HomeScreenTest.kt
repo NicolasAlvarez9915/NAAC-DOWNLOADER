@@ -46,8 +46,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Sin archivos").assertIsDisplayed()
         composeRule
             .onNodeWithText(
-                "La recepción y administración de archivos aún no está disponible; " +
-                    "se implementará en una etapa posterior.",
+                "Comparte un archivo con Naac Downloader para guardarlo en Descargas.",
             )
             .assertIsDisplayed()
     }

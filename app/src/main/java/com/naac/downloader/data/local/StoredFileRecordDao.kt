@@ -14,6 +14,9 @@ interface StoredFileRecordDao {
     @Query("SELECT * FROM stored_file_records WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): StoredFileRecordEntity?
 
+    @Query("DELETE FROM stored_file_records WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Query(
         """
         SELECT * FROM stored_file_records

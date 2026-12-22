@@ -8,5 +8,7 @@ interface StoredFileRepository {
 
     suspend fun getById(id: String): StoredFileRecord?
 
+    suspend fun deleteById(id: String)
+
     fun observeAll(): Flow<List<StoredFileRecord>>
 }
