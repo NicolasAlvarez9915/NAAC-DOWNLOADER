@@ -1,11 +1,8 @@
 package com.naac.downloader.data.share
 
-import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Parcelable
 import android.provider.OpenableColumns
 import com.naac.downloader.domain.model.IncomingSharedFile
 import com.naac.downloader.domain.model.SharedFileNameSanitizer
@@ -74,17 +71,11 @@ class AndroidSharedFileIntentParser(
     private val contentAccess: SharedContentAccess,
 ) : SharedFileIntentParser {
     override fun extractRequest(intent: Intent): SharedFileRequest {
-        val sourceUri = when (intent.action) {
-            Intent.ACTION_SEND -> streamUri(intent)
-                ?.takeIf(::isContentUri)
-                ?: firstContentUri(intent.clipData)
-
-            Intent.ACTION_VIEW -> intent.data
-                ?.takeIf(::isContentUri)
-                ?: firstContentUri(intent.clipData)
-
-            else -> throw SharedFileException(SharedFileFailureReason.UNSUPPORTED_ACTION)
-        } ?: throw SharedFileException(SharedFileFailureReason.MISSING_CONTENT_URI)
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_VIEW) {
+            throw SharedFileException(SharedFileFailureReason.UNSUPPORTED_ACTION)
+        }
+        val sourceUri = intent.findSharedFileContentUri()
+            ?: throw SharedFileException(SharedFileFailureReason.MISSING_CONTENT_URI)
 
         return SharedFileRequest(
             id = UUID.randomUUID().toString(),
@@ -143,26 +134,6 @@ class AndroidSharedFileIntentParser(
                 )
             }
         }
-
-    private fun streamUri(intent: Intent): Uri? {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                return intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            }
-            @Suppress("DEPRECATION")
-            val extra = intent.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM)
-            return extra as? Uri
-    }
-
-    private fun firstContentUri(clipData: ClipData?): Uri? {
-        if (clipData == null) return null
-        for (index in 0 until clipData.itemCount) {
-            clipData.getItemAt(index).uri?.takeIf(::isContentUri)?.let { return it }
-        }
-        return null
-    }
-
-    private fun isContentUri(uri: Uri): Boolean =
-        uri.scheme.equals(ContentResolver.SCHEME_CONTENT, ignoreCase = true)
 
     private fun usableMimeType(mimeType: String?): String? =
         mimeType

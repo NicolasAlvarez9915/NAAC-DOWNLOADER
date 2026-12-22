@@ -1,12 +1,18 @@
 package com.naac.downloader.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.test.platform.app.InstrumentationRegistry
 import com.naac.downloader.ui.theme.NaacDownloaderTheme
+import com.naac.downloader.ui.link.ReceivedLinkFlowController
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -65,5 +71,33 @@ class HomeScreenTest {
 
         composeRule.onNodeWithText("Archivos").assertIsSelected()
         composeRule.onNodeWithText("Sin archivos").assertIsDisplayed()
+    }
+
+    @Test
+    fun clipboardIsAppliedOnlyAfterExplicitPasteAction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val clipboardManager =
+            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val url = "https://example.com/copied"
+        clipboardManager.setPrimaryClip(ClipData.newPlainText("link", url))
+        val controller = ReceivedLinkFlowController()
+
+        composeRule.setContent {
+            NaacDownloaderTheme {
+                HomeScreen(receivedLinkController = controller)
+            }
+        }
+
+        assertEquals(null, controller.uiState.value.receivedUrl)
+
+        composeRule.onNodeWithText("Pegar enlace").performClick()
+        composeRule.onNodeWithText(url).assertIsDisplayed()
+        composeRule.onNodeWithText("Listo para continuar en una fase posterior.")
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Descartar enlace").performClick()
+        assertEquals(null, controller.uiState.value.receivedUrl)
+
+        clipboardManager.setPrimaryClip(ClipData.newPlainText("", ""))
     }
 }

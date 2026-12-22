@@ -15,18 +15,26 @@ import com.naac.downloader.data.share.AndroidSharedContentAccess
 import com.naac.downloader.data.share.AndroidSharedFileDestinationFactory
 import com.naac.downloader.data.share.AndroidSharedFileIntentParser
 import com.naac.downloader.data.share.AndroidSharedFileStorage
+import com.naac.downloader.data.share.IncomingShareDestination
+import com.naac.downloader.data.share.IncomingShareIntentRouter
+import com.naac.downloader.data.share.SharedLinkParser
 import com.naac.downloader.domain.usecase.SaveReceivedSharedFile
 import com.naac.downloader.ui.HomeScreen
+import com.naac.downloader.ui.link.ReceivedLinkFlowController
 import com.naac.downloader.ui.share.SharedFileFlowController
 import com.naac.downloader.ui.theme.NaacDownloaderTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var sharedFileController: SharedFileFlowController
+    private lateinit var receivedLinkController: ReceivedLinkFlowController
+    private lateinit var sharedLinkParser: SharedLinkParser
     private var lastRoutedIntent: Intent? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sharedFileController = createSharedFileController()
+        sharedLinkParser = SharedLinkParser()
+        receivedLinkController = ReceivedLinkFlowController(sharedLinkParser)
         if (savedInstanceState == null) {
             routeIncomingIntent(intent)
         }
@@ -37,7 +45,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    HomeScreen(sharedFileController = sharedFileController)
+                    HomeScreen(
+                        sharedFileController = sharedFileController,
+                        receivedLinkController = receivedLinkController,
+                    )
                 }
             }
         }
@@ -73,8 +84,13 @@ class MainActivity : ComponentActivity() {
 
     private fun routeIncomingIntent(intent: Intent) {
         if (intent === lastRoutedIntent) return
-        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_VIEW) return
+        val destination = IncomingShareIntentRouter.destinationFor(intent, sharedLinkParser)
+        if (destination == IncomingShareDestination.IGNORE) return
         lastRoutedIntent = intent
-        sharedFileController.receive(intent)
+        when (destination) {
+            IncomingShareDestination.FILE_HANDLER -> sharedFileController.receive(intent)
+            IncomingShareDestination.LINK_RECEIVER -> receivedLinkController.receive(intent)
+            IncomingShareDestination.IGNORE -> Unit
+        }
     }
 }

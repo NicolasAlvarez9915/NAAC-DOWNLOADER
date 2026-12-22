@@ -12,6 +12,22 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MainActivityShareIntentTest {
     @Test
+    fun manifestAcceptsPlainTextShares() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "https://example.invalid/video")
+        val activities = context.packageManager.queryIntentActivities(
+            intent,
+            PackageManager.MATCH_DEFAULT_ONLY,
+        )
+
+        assertTrue(
+            activities.any { it.activityInfo.name == MainActivity::class.java.name },
+        )
+    }
+
+    @Test
     fun manifestAcceptsGenericSingleFileShares() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent = Intent(Intent.ACTION_SEND).setType("application/pdf")

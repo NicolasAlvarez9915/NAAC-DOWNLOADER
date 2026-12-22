@@ -7,6 +7,15 @@
     <string name="downloads_empty_description">La función de descargas aún no está disponible en esta versión.</string>
     <string name="files_empty_title">Sin archivos</string>
     <string name="files_empty_description">Comparte un archivo con Naac Downloader para guardarlo en Descargas.</string>
+    <string name="link_paste_action">Pegar enlace</string>
+    <string name="link_received_title">Enlace recibido</string>
+    <string name="link_ready_status">Listo para continuar en una fase posterior.</string>
+    <string name="link_dismiss_action">Descartar enlace</string>
+    <string name="link_error_empty">El contenido está vacío. Copia o comparte un enlace web e inténtalo de nuevo.</string>
+    <string name="link_error_not_found">No se encontró un enlace HTTP o HTTPS. Revisa el texto e inténtalo de nuevo.</string>
+    <string name="link_error_unsupported">Solo se admiten enlaces HTTP o HTTPS.</string>
+    <string name="link_error_malformed">El enlace no es válido. Comprueba su formato.</string>
+    <string name="link_error_credentials">No se admiten enlaces con usuario o contraseña.</string>
     <string name="share_review_title">Archivo compartido</string>
     <string name="share_reading_metadata">Leyendo los detalles del archivo...</string>
     <string name="share_file_name">Nombre</string>
