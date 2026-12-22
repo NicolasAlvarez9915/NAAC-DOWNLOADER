@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.naac.downloader.R
 import com.naac.downloader.data.share.SharedLinkValidationError
 import com.naac.downloader.domain.model.IncomingSharedFile
+import com.naac.downloader.ui.browser.BrowserController
+import com.naac.downloader.ui.browser.IntegratedBrowserScreen
 import com.naac.downloader.ui.link.ReceivedLinkFlowController
 import com.naac.downloader.ui.link.ReceivedLinkUiState
 import com.naac.downloader.ui.share.SharedFileFlowController
@@ -60,9 +63,13 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     sharedFileController: SharedFileFlowController? = null,
     receivedLinkController: ReceivedLinkFlowController? = null,
+    browserController: BrowserController? = null,
 ) {
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(DOWNLOADS_TAB) }
     val context = LocalContext.current
+    val activeBrowserController = remember(browserController) {
+        browserController ?: BrowserController()
+    }
     val linkController = remember(receivedLinkController) {
         receivedLinkController ?: ReceivedLinkFlowController()
     }
@@ -71,6 +78,7 @@ fun HomeScreen(
     }
     val shareState by shareStateFlow.collectAsState()
     val linkState by linkController.uiState.collectAsState()
+    val browserState by activeBrowserController.uiState.collectAsState()
     val safDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -105,6 +113,14 @@ fun HomeScreen(
             }?.toString()
         linkController.paste(text)
     }
+    val openBrowser: () -> Unit = {
+        selectedTabIndex = DOWNLOADS_TAB
+        activeBrowserController.open()
+    }
+    val openReceivedLink: () -> Unit = {
+        selectedTabIndex = DOWNLOADS_TAB
+        linkState.receivedUrl?.let(activeBrowserController::open)
+    }
 
     val requestSave: (IncomingSharedFile) -> Unit = { file ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -120,60 +136,69 @@ fun HomeScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            Column {
-                CenterAlignedTopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                )
-                PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
-                    Tab(
-                        selected = selectedTabIndex == DOWNLOADS_TAB,
-                        onClick = { selectedTabIndex = DOWNLOADS_TAB },
-                        text = { Text(stringResource(R.string.section_downloads)) },
+    if (browserState.isOpen) {
+        IntegratedBrowserScreen(
+            controller = activeBrowserController,
+            modifier = modifier,
+        )
+    } else {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                Column {
+                    CenterAlignedTopAppBar(
+                        title = { Text(stringResource(R.string.app_name)) },
                     )
-                    Tab(
-                        selected = selectedTabIndex == FILES_TAB,
-                        onClick = { selectedTabIndex = FILES_TAB },
-                        text = { Text(stringResource(R.string.section_files)) },
-                    )
+                    PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
+                        Tab(
+                            selected = selectedTabIndex == DOWNLOADS_TAB,
+                            onClick = { selectedTabIndex = DOWNLOADS_TAB },
+                            text = { Text(stringResource(R.string.section_downloads)) },
+                        )
+                        Tab(
+                            selected = selectedTabIndex == FILES_TAB,
+                            onClick = { selectedTabIndex = FILES_TAB },
+                            text = { Text(stringResource(R.string.section_files)) },
+                        )
+                    }
                 }
             }
-        },
-    ) { contentPadding ->
-        if (shareState.active != null || shareState.notice != null) {
-            SharedFilePanel(
-                state = shareState,
-                canSaveDirectlyToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
-                onSave = requestSave,
-                onCancelSave = { sharedFileController?.cancelCurrentSave() },
-                onSkipFile = { sharedFileController?.skipCurrentFile() },
-                onDismissNotice = { sharedFileController?.dismissNotice() },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding),
-            )
-        } else {
-            when (selectedTabIndex) {
-                FILES_TAB -> EmptySection(
+        ) { contentPadding ->
+            if (shareState.active != null || shareState.notice != null) {
+                SharedFilePanel(
+                    state = shareState,
+                    canSaveDirectlyToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
+                    onSave = requestSave,
+                    onCancelSave = { sharedFileController?.cancelCurrentSave() },
+                    onSkipFile = { sharedFileController?.skipCurrentFile() },
+                    onDismissNotice = { sharedFileController?.dismissNotice() },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding),
-                    title = stringResource(R.string.files_empty_title),
-                    description = stringResource(R.string.files_empty_description),
                 )
+            } else {
+                when (selectedTabIndex) {
+                    FILES_TAB -> EmptySection(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding),
+                        title = stringResource(R.string.files_empty_title),
+                        description = stringResource(R.string.files_empty_description),
+                    )
 
-                else -> DownloadsSection(
-                    state = linkState,
-                    onPasteLink = pasteLink,
-                    onDismissLink = { linkController.dismissLink() },
-                    onDismissError = { linkController.dismissError() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding),
-                )
+                    else -> DownloadsSection(
+                        state = linkState,
+                        onPasteLink = pasteLink,
+                        onOpenBrowser = openBrowser,
+                        onOpenReceivedLink = openReceivedLink,
+                        onDismissLink = { linkController.dismissLink() },
+                        onDismissError = { linkController.dismissError() },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding),
+                    )
+                }
             }
         }
     }
@@ -183,6 +208,8 @@ fun HomeScreen(
 private fun DownloadsSection(
     state: ReceivedLinkUiState,
     onPasteLink: () -> Unit,
+    onOpenBrowser: () -> Unit,
+    onOpenReceivedLink: () -> Unit,
     onDismissLink: () -> Unit,
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier,
@@ -191,11 +218,22 @@ private fun DownloadsSection(
         modifier = modifier.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        OutlinedButton(
-            onClick = onPasteLink,
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.link_paste_action))
+            OutlinedButton(
+                onClick = onPasteLink,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.link_paste_action))
+            }
+            OutlinedButton(
+                onClick = onOpenBrowser,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.browser_open_action))
+            }
         }
 
         state.receivedUrl?.let { url ->
@@ -221,6 +259,9 @@ private fun DownloadsSection(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    TextButton(onClick = onOpenReceivedLink) {
+                        Text(stringResource(R.string.browser_open_received_action))
+                    }
                     TextButton(onClick = onDismissLink) {
                         Text(stringResource(R.string.link_dismiss_action))
                     }

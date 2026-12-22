@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.test.platform.app.InstrumentationRegistry
 import com.naac.downloader.ui.theme.NaacDownloaderTheme
+import com.naac.downloader.ui.browser.BrowserController
+import com.naac.downloader.ui.browser.IntegratedBrowserScreen
 import com.naac.downloader.ui.link.ReceivedLinkFlowController
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -99,5 +101,47 @@ class HomeScreenTest {
         assertEquals(null, controller.uiState.value.receivedUrl)
 
         clipboardManager.setPrimaryClip(ClipData.newPlainText("", ""))
+    }
+
+    @Test
+    fun opensBrowserWithoutReceivedLinkAndReturnsToDownloads() {
+        val controller = BrowserController()
+        composeRule.setContent {
+            NaacDownloaderTheme {
+                HomeScreen(browserController = controller)
+            }
+        }
+
+        composeRule.onNodeWithText("Abrir navegador").performClick()
+        composeRule.onNodeWithText("Navegador").assertIsDisplayed()
+        composeRule.onNodeWithText("Dirección web").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Introduce una dirección HTTPS y pulsa Ir para navegar.")
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Ir").performClick()
+        composeRule.onNodeWithText("Escribe una dirección web.").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Cerrar navegador").performClick()
+        composeRule.onNodeWithText("Descargas").assertIsSelected()
+        composeRule.onNodeWithText("Abrir navegador").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsBrowserControlsAndStatusWhilePageIsLoading() {
+        val controller = BrowserController()
+        controller.open()
+        controller.onPageStarted("https://example.com/loading")
+        controller.onProgressChanged(12)
+
+        composeRule.setContent {
+            NaacDownloaderTheme {
+                IntegratedBrowserScreen(controller)
+            }
+        }
+
+        composeRule.onNodeWithText("Dirección web").assertIsDisplayed()
+        composeRule.onNodeWithText("Cargando página...").assertIsDisplayed()
+        composeRule.onNodeWithText("Detener").assertIsDisplayed()
     }
 }
